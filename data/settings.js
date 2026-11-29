@@ -27,7 +27,7 @@ export default {
   // enstaka stängda dagar, t.ex. helgdagar: ["2026-12-24", "2026-12-25"]
   closedDates: [],
   // enstaka EXTRA öppna dagar (t.ex. en söndag) -> [öppnar, stänger]. Går före hours och closedDates.
-  openDates: { "2026-11-29": [12, 20] },
+  openDates: { "2026-11-29": [11, 20] },
   lunch: { days: [1, 2, 3, 4, 5], from: 11, to: 14 },
   happyHour: { from: 16, to: 17 },
   pickupLeadMinutes: 30,   // tidigaste hämtning från nu
