@@ -699,13 +699,15 @@ if (key) { showApp(); loadLead(); } else logout();
 // Öppet (2 h före öppning – 1 h efter stängning): var 20:e sekund. Stängt: var 3:e minut – skrivaren skriver ändå ut nya beställningar (ägaren 2026-10-28).
 function kokOpen() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("sv-SE", { timeZone: CFG.timezone || "Europe/Stockholm", weekday: "short", hour: "2-digit", minute: "2-digit", year: "numeric", month: "2-digit", day: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  if ((CFG.closedDates || []).includes(`${p.year}-${p.month}-${p.day}`)) return false;
-  const h = (CFG.hours || {})[{ sön: 0, mån: 1, tis: 2, ons: 3, tors: 4, fre: 5, lör: 6 }[String(p.weekday).replace(".", "")]];
+  const extra = (CFG.openDates || {})[`${p.year}-${p.month}-${p.day}`];
+  if (!extra && (CFG.closedDates || []).includes(`${p.year}-${p.month}-${p.day}`)) return false;
+  const h = extra || (CFG.hours || {})[{ sön: 0, mån: 1, tis: 2, ons: 3, tors: 4, fre: 5, lör: 6 }[String(p.weekday).replace(".", "")]];
   const m = Number(p.hour) * 60 + Number(p.minute);
   return !!h && m >= h[0] * 60 - 120 && m < h[1] * 60 + 60;
 }
 function kokClosedDay() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("sv-SE", { timeZone: CFG.timezone || "Europe/Stockholm", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  if ((CFG.openDates || {})[`${p.year}-${p.month}-${p.day}`]) return false;   // extra öppen dag
   return (CFG.closedDates || []).includes(`${p.year}-${p.month}-${p.day}`) || !(CFG.hours || {})[{ sön: 0, mån: 1, tis: 2, ons: 3, tors: 4, fre: 5, lör: 6 }[String(p.weekday).replace(".", "")]];
 }
 let kokLast = 0;

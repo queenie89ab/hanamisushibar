@@ -167,7 +167,7 @@ const jsonld = {
 };
 
 const clientSettings = {
-  phone: settings.phone, email: settings.email, swish: settings.swish, name: settings.name, allergens: settings.allergens, hours: settings.hours, closedDates: settings.closedDates, lunch: settings.lunch, happyHour: settings.happyHour,
+  phone: settings.phone, email: settings.email, swish: settings.swish, name: settings.name, allergens: settings.allergens, hours: settings.hours, closedDates: settings.closedDates, openDates: settings.openDates || {}, lunch: settings.lunch, happyHour: settings.happyHour,
   pickupLeadMinutes: settings.pickupLeadMinutes, pickupDaysAhead: settings.pickupDaysAhead, bookingDaysAhead: settings.bookingDaysAhead,
   maxBookingGuests: settings.maxBookingGuests, payOnline: !!settings.payOnline, paySwish: !!settings.paySwish
 };
@@ -246,7 +246,7 @@ writeFileSync("dist/meny.html", page("src/meny.html", {
 writeFileSync("dist/tack.html", page("src/tack.html", { path: "/tack" }));
 writeFileSync("dist/villkor.html", page("src/villkor.html", { path: "/villkor" }));
 
-const kok = read("src/kok.html").replace("/*SETTINGS*/", JSON.stringify({ tableCount: settings.tableCount, name: settings.name, pickupLeadMinutes: settings.pickupLeadMinutes, reportFrom: settings.reportFrom || "", hours: settings.hours, closedDates: settings.closedDates || [], timezone: settings.timezone }));
+const kok = read("src/kok.html").replace("/*SETTINGS*/", JSON.stringify({ tableCount: settings.tableCount, name: settings.name, pickupLeadMinutes: settings.pickupLeadMinutes, reportFrom: settings.reportFrom || "", hours: settings.hours, closedDates: settings.closedDates || [], openDates: settings.openDates || {}, timezone: settings.timezone }));
 writeFileSync("dist/kok.html", kok);
 writeFileSync("dist/skarm.html", read("src/skarm.html").replace("\"/*NAME*/\"", JSON.stringify(settings.name)));
 

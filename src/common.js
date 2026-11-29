@@ -16,7 +16,7 @@ const dayNames = ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag",
 /* All tid räknas i Stockholm, oavsett var besökaren är */
 const nowSE = () => new Date(new Date().toLocaleString("en-US", { timeZone: SETTINGS.timezone || "Europe/Stockholm" }));
 const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const hoursOn = d => (SETTINGS.closedDates.includes(isoDate(d)) ? null : SETTINGS.hours[d.getDay()]);
+const hoursOn = d => ((SETTINGS.openDates || {})[isoDate(d)] || (SETTINGS.closedDates.includes(isoDate(d)) ? null : SETTINGS.hours[d.getDay()]));
 
 function nowInfo() {
   const d = nowSE(), h = d.getHours() + d.getMinutes() / 60, hrs = hoursOn(d);

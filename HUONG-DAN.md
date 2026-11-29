@@ -687,6 +687,11 @@ Cài đặt: đưa `Report.js` (mới) và `Api.js` lên Apps Script → Triển
 - **Bật**: Google Sheet → **Hanami → Rapporter per e-post → Slå på**. Thử ngay: *Skicka dagsrapport nu (test)* / *Skicka månadsrapport nu (test)*. Tắt: *Stäng av*.
 - Code: `apps-script/ReportMail.js`, menu trong `Setup.js`. Phí/moms lấy từ thuộc tính `STRIPE_FEE_PCT`, `STRIPE_FEE_FIXED`, `STRIPE_VAT_PCT` (mặc định 4 / 2 / 6).
 
+### Mở cửa thêm một ngày lẻ (ví dụ Chủ nhật) — thêm 2026-11-29
+
+- Sửa `data/settings.js` → `openDates: { "2026-11-29": [12, 20] }` (ngày → [giờ mở, giờ đóng]). Ngày đó web nhận đơn và đặt bàn, máy in và màn hình chạy như ngày thường. Ưu tiên hơn `hours` và `closedDates`.
+- Ngày đã qua để lại cũng không sao. Đóng thêm một ngày: dùng `closedDates`.
+
 ### Chỉ dùng e-mail, không SMS — 2026-11-05
 
 - Quán **không gửi SMS** cho khách nữa. Mọi thông báo đi bằng **e-mail**: xác nhận đơn + kvitto, "maten är klar", nhận yêu cầu đặt bàn, đã xác nhận / từ chối đặt bàn.
