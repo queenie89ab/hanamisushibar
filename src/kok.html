@@ -371,6 +371,7 @@ function orderCard(o, fresh){
       <button class="btn" type="button" data-o="${esc(o.no)}" data-s="Avbokad" data-confirm="Avboka ${esc(o.no)}?">Avboka</button>
       <button class="btn ${o.paid ? "ok" : ""}" type="button" data-paid="${esc(o.no)}" data-val="${o.paid ? "0" : "1"}">${o.paid ? "Betald ✓" : "Markera betald"}</button>
       <button class="btn" type="button" data-reprint="${esc(o.no)}" title="Skriv ut igen" aria-label="Skriv ut ${esc(o.no)} igen" style="flex:0 0 auto">🖨</button></div>`}
+    <div class="acts"><button class="btn" type="button" data-receipt="${esc(o.no)}" data-email="${esc(o.email || "")}" data-total="${o.total}">🧾 Mejla kvitto</button></div>
     ${(o.online || /^Online Swish/.test(o.payment || "")) && o.refunded < o.total ? `<div class="acts"><button class="btn" type="button" data-refund="${esc(o.no)}" data-swish="${o.online ? "" : "1"}" data-max="${o.total - o.refunded}">↩ Återbetala</button></div>` : ""}
   </article>`;
 }
@@ -445,6 +446,22 @@ document.addEventListener("click", async e => {
     alert((r.status === "pending" ? `Skickat till Swish – ${r.amount} kr återbetalas för ${no}. Bekräftelsen syns här om en stund.` : `Klart – ${r.amount} kr återbetalas för ${no}.`) + (r.remaining > 0 ? ` Kvar att återbetala: ${r.remaining} kr.` : "") + (r.noted ? " Gästen får ett mejl om e-post finns." : ""));
     loadOrders();
   } catch (err) { if (err.message !== "401") alert(err.message); b.disabled = false; }
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-receipt]"); if (!b) return;
+  const no = b.dataset.receipt;
+  const email = prompt(`Mejla kvitto för ${no} (${b.dataset.total} kr) till:`, b.dataset.email || "");
+  if (email === null) return;
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email.trim())) { alert("Ange en giltig e-postadress."); return; }
+  const buyer = prompt("Köpare på kvittot – namn eller företag (valfritt, lämna tomt om ingen):", "");
+  if (buyer === null) return;
+  b.disabled = true;
+  try {
+    const r = await api("", { method: "POST", body: JSON.stringify({ kind: "receipt", no, email: email.trim(), buyer: buyer.trim() }) });
+    alert(`${r.title} för ${no} är skickat till ${r.to}.`);
+  } catch (err) { if (err.message !== "401") alert(err.message); }
+  b.disabled = false;
 });
 
 document.addEventListener("click", async e => {

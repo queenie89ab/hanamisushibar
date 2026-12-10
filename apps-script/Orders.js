@@ -179,7 +179,7 @@ function listOrders_(date) {
       no: r['Ordernr'], kind: r['Typ'] === 'Bord' ? 'table' : 'pickup', table: r['Bord'],
       pickupDate: r['Hämtas datum'], pickupTime: r['Hämtas tid'],
       received: r['Mottagen'], receivedTime: r['Mottagen'].slice(11, 16),
-      name: r['Namn'], phone: pretty_(r['Telefon']), payment: r['Betalning'],
+      name: r['Namn'], phone: pretty_(r['Telefon']), email: r['E-post'] || '', payment: r['Betalning'],
       items: safeJson_(r['Rader (data)']) || r['Beställning'].split('\n').map(t => ({ name: t, qty: '' })),
       total: Number(String(r['Summa']).replace(/\D/g, '')) || 0,
       message: r['Kommentar'], status: r['Status'], smsReady: r['Sms klar'], printed: r['Utskriven'], paid: !!r['Betald'],

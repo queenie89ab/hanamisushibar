@@ -687,6 +687,12 @@ Cài đặt: đưa `Report.js` (mới) và `Api.js` lên Apps Script → Triển
 - **Bật**: Google Sheet → **Hanami → Rapporter per e-post → Slå på**. Thử ngay: *Skicka dagsrapport nu (test)* / *Skicka månadsrapport nu (test)*. Tắt: *Stäng av*.
 - Code: `apps-script/ReportMail.js`, menu trong `Setup.js`. Phí/moms lấy từ thuộc tính `STRIPE_FEE_PCT`, `STRIPE_FEE_FIXED`, `STRIPE_VAT_PCT` (mặc định 4 / 2 / 6).
 
+### Mejla kvitto i efterhand (gửi hoá đơn cho khách sau) — thêm 2026-12-10
+
+- `/kok` → chọn ngày của đơn, bộ lọc **Alla** → trên thẻ đơn bấm **🧾 Mejla kvitto** → nhập e-mail (sẵn e-mail khách) → tên người mua/công ty (tuỳ chọn).
+- Đơn đã trả (online hoặc đã bấm **Markera betald**) → mail **Kvitto**: tên công ty, org.nr, địa chỉ, số đơn, ngày, món, moms 6 %, dricks, tổng. Chưa đánh dấu trả → **Orderspecifikation** (ghi chú kvitto máy tính tiền là bản chính thức).
+- Tìm cả trong file lưu trữ (đơn quá 30 ngày). Code: `mailReceiptCopy_` (Notify.js), action `adminReceipt`, `POST /api/admin {kind:"receipt"}`.
+
 ### Mở cửa thêm một ngày lẻ (ví dụ Chủ nhật) — thêm 2026-11-29
 
 - Sửa `data/settings.js` → `openDates: { "2026-11-29": [12, 20] }` (ngày → [giờ mở, giờ đóng]). Ngày đó web nhận đơn và đặt bàn, máy in và màn hình chạy như ngày thường. Ưu tiên hơn `hours` và `closedDates`.

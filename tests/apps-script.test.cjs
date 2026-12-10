@@ -98,6 +98,20 @@ test("status Klar skickar mejl (och sms om påslaget) till gästen en gång", ()
   assert.match(E.log.sms.at(-1).payload.message, /klar att hämtas/);
   assert.ok(E.call("adminOrders", { date: today }).orders.find(o => o.no === order.no).smsReady, "köksvyn visar inte att gästen meddelats");
 });
+test("kvitto i efterhand: köksvyn mejlar kvitto/orderspecifikation till valfri adress", () => {
+  let r = E.call("adminReceipt", { no: order.no, email: "ekonomi@foretag.se", buyer: "Företag AB" });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  let m = E.log.mails.at(-1);
+  assert.equal(m.to, "ekonomi@foretag.se"); assert.match(m.htmlBody, new RegExp(order.no));
+  assert.match(m.htmlBody, /559471-3587/); assert.match(m.htmlBody, /Företag AB/); assert.match(m.htmlBody, /Moms 6 %/);
+  assert.equal(r.title, order.paid ? "Kvitto" : "Orderspecifikation");
+  E.call("adminPaid", { no: order.no, paid: true });
+  r = E.call("adminReceipt", { no: order.no, email: "ekonomi@foretag.se" });
+  assert.equal(r.title, "Kvitto"); assert.match(E.log.mails.at(-1).subject, /kvitto/);
+  assert.equal(E.call("adminReceipt", { no: order.no, email: "fel" }).status, 400);
+  assert.equal(E.call("adminReceipt", { no: "H99999", email: "a@b.se" }).status, 404);
+  assert.ok("email" in E.call("adminOrders", { date: today }).orders[0], "köksvyn får gästens e-post");
+});
 test("Klar utan telefon: mejlet räcker", () => {
   const o = E.call("order", { kind: "pickup", name: "Utan", phone: "", email: "utan@exempel.se", pickupDate: today, pickupTime: "18:30", whenText: "idag kl 18:30", items: [{ id: "maki-1", qty: 1 }] });
   const sms = E.log.sms.length, mails = E.log.mails.length;
