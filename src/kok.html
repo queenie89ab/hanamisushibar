@@ -448,20 +448,45 @@ document.addEventListener("click", async e => {
   } catch (err) { if (err.message !== "401") alert(err.message); b.disabled = false; }
 });
 
-document.addEventListener("click", async e => {
+/* ---------- kvitto i efterhand (PDF med momsreg.nr – Notify.js mailReceiptCopy_) ---------- */
+const rcDlg = document.createElement("dialog");
+rcDlg.className = "rcdlg";
+rcDlg.innerHTML = `<form method="dialog" id="rcForm">
+  <h3 id="rcTitle">Mejla kvitto</h3>
+  <label>Skicka till (e-post)<input id="rcEmail" type="email" required autocomplete="off"></label>
+  <fieldset><legend>Köpare på kvittot – valfritt (för företag)</legend>
+    <label>Namn / företag<input id="rcBuyer" maxlength="120" autocomplete="off"></label>
+    <label>Org.nr<input id="rcOrg" maxlength="20" placeholder="556677-8899" autocomplete="off"></label>
+    <label>Adress<input id="rcAddr" maxlength="200" placeholder="Gatan 1, 262 31 Ängelholm" autocomplete="off"></label>
+  </fieldset>
+  <p class="rcnote">Gästen får ett mejl med kvittot som PDF: Hanami Family Sushi AB, org.nr, momsreg.nr, varor, moms och totalt.</p>
+  <div class="acts"><button class="btn" value="cancel" formnovalidate>Avbryt</button><button class="btn p" id="rcSend" value="send">Skicka kvitto</button></div>
+</form>`;
+document.body.appendChild(rcDlg);
+const rcStyle = document.createElement("style");
+rcStyle.textContent = `.rcdlg{border:0;border-radius:14px;padding:20px 22px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.rcdlg::backdrop{background:rgba(15,25,40,.45)}.rcdlg h3{margin:0 0 12px;font-size:19px}
+.rcdlg label{display:block;font-size:13px;color:var(--ink-2);margin:8px 0}.rcdlg input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px}
+.rcdlg fieldset{border:1px solid var(--line);border-radius:10px;margin:12px 0 0;padding:4px 12px 8px}.rcdlg legend{font-size:12px;color:var(--ink-2);padding:0 4px}
+.rcnote{font-size:12px;color:var(--ink-2);margin:12px 0}.rcdlg .acts{display:flex;gap:8px;justify-content:flex-end}`;
+document.head.appendChild(rcStyle);
+let rcNo = "";
+document.addEventListener("click", e => {
   const b = e.target.closest("[data-receipt]"); if (!b) return;
-  const no = b.dataset.receipt;
-  const email = prompt(`Mejla kvitto för ${no} (${b.dataset.total} kr) till:`, b.dataset.email || "");
-  if (email === null) return;
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email.trim())) { alert("Ange en giltig e-postadress."); return; }
-  const buyer = prompt("Köpare på kvittot – namn eller företag (valfritt, lämna tomt om ingen):", "");
-  if (buyer === null) return;
-  b.disabled = true;
+  rcNo = b.dataset.receipt;
+  $("#rcTitle").textContent = `Mejla kvitto – ${rcNo} · ${b.dataset.total} kr`;
+  $("#rcEmail").value = b.dataset.email || ""; $("#rcBuyer").value = $("#rcOrg").value = $("#rcAddr").value = "";
+  rcDlg.showModal(); $("#rcEmail").focus();
+});
+rcDlg.addEventListener("close", async () => {
+  if (rcDlg.returnValue !== "send" || !rcNo) return;
+  const email = $("#rcEmail").value.trim();
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)) { alert("Ange en giltig e-postadress."); return; }
   try {
-    const r = await api("", { method: "POST", body: JSON.stringify({ kind: "receipt", no, email: email.trim(), buyer: buyer.trim() }) });
-    alert(`${r.title} för ${no} är skickat till ${r.to}.`);
+    const r = await api("", { method: "POST", body: JSON.stringify({ kind: "receipt", no: rcNo, email,
+      buyer: $("#rcBuyer").value.trim(), buyerOrgnr: $("#rcOrg").value.trim(), buyerAddress: $("#rcAddr").value.trim() }) });
+    alert(`${r.title} för ${r.no} är skickat till ${r.to} (PDF bifogad).`);
   } catch (err) { if (err.message !== "401") alert(err.message); }
-  b.disabled = false;
 });
 
 document.addEventListener("click", async e => {

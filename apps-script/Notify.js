@@ -63,16 +63,74 @@ function guestMail_(o) {
     '</div></div>';
 }
 
-function sendGuestMail_(to, subject, html, text) {
+function sendGuestMail_(to, subject, html, text, attachments) {
   if (!to) return false;
   try {
-    MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, body: text, name: APP.NAME, replyTo: prop_('NOTIFY_EMAIL') || undefined });
+    const m = { to: to, subject: subject, htmlBody: html, body: text, name: APP.NAME, replyTo: prop_('NOTIFY_EMAIL') || undefined };
+    if (attachments && attachments.length) m.attachments = attachments;
+    MailApp.sendEmail(m);
     return true;
   } catch (err) { log_('WARN', 'Bekräftelse till gäst misslyckades', err.message); return false; }
 }
 
 /** Säljaren på kvittot (bokföringslagen/mervärdesskattelagen: namn, org.nr, adress, datum, varor, moms). */
-const SELLER = { COMPANY: 'Hanami Family Sushi AB', ORGNR: '559471-3587', ADDRESS: 'Östergatan 53, 262 31 Ängelholm' };
+const SELLER = { COMPANY: 'Hanami Family Sushi AB', ORGNR: '559471-3587', ADDRESS: 'Östergatan 53, 262 31 Ängelholm',
+  EMAIL: 'kontakt@hanamisushibar.se', WEB: 'hanamisushibar.se' };
+/** Momsregistreringsnummer: SE + org.nr + 01. Kan ändras med skriptegenskapen VAT_NR. */
+function sellerVat_() { return prop_('VAT_NR') || 'SE' + SELLER.ORGNR.replace(/\D/g, '') + '01'; }
+
+/** "1 603,77" – alltid två decimaler (kvitto/faktura) */
+function krInv_(n) { return (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+/**
+ * Kvitto/orderspecifikation som A4-dokument (blir PDF-bilaga). Uppfyller kraven för förenklad faktura
+ * (mervärdesskattelagen 17 kap.): datum, nummer, säljarens namn, adress och momsreg.nr, varor, moms per skattesats, totalt.
+ * Med köparens namn/adress blir den även en fullständig faktura.
+ *   d = { title, no, date, payment, paid, items:[{name, qty, price}], tip, total, refunded, buyer:{name, orgnr, address} }
+ */
+function invoiceDoc_(d) {
+  const vatPct = Number(prop_('STRIPE_VAT_PCT', 6)) || 6, tip = Number(d.tip) || 0, goods = Number(d.total) - tip;
+  const vat = Math.round(goods * vatPct / (100 + vatPct) * 100) / 100, net = Math.round((goods - vat) * 100) / 100;
+  const b = d.buyer || {}, cell = 'padding:7px 8px;border-bottom:1px solid #E6E1D6';
+  const line = i => '<tr><td style="' + cell + '">' + esc_(i.name) + '</td><td style="' + cell + ';text-align:right">' + esc_(i.qty) +
+    '</td><td style="' + cell + ';text-align:right">' + krInv_(i.price) + '</td><td style="' + cell + ';text-align:right">' + vatPct + ' %</td>' +
+    '<td style="' + cell + ';text-align:right">' + krInv_(Number(i.qty) * Number(i.price)) + '</td></tr>';
+  const sum = (k, v, strong) => '<tr><td style="padding:4px 0;color:#555">' + k + '</td><td style="padding:4px 0;text-align:right;' + (strong ? 'font-weight:700;font-size:16px' : '') + '">' + v + '</td></tr>';
+  const meta = (k, v) => '<tr><td style="padding:2px 14px 2px 0;color:#777">' + k + '</td><td style="padding:2px 0">' + v + '</td></tr>';
+  return '<html><head><meta charset="utf-8"></head><body style="font-family:Arial,Helvetica,sans-serif;color:#1B2A3A;font-size:12px;margin:28px 34px">' +
+    '<table style="width:100%;border-collapse:collapse"><tr>' +
+      '<td style="vertical-align:top"><div style="font-size:22px;font-weight:700;color:#0F3D6E">' + esc_(APP.NAME) + '</div>' +
+        '<div style="color:#555;margin-top:2px">' + esc_(SELLER.COMPANY) + '<br>' + esc_(SELLER.ADDRESS) + '</div></td>' +
+      '<td style="vertical-align:top;text-align:right"><div style="font-size:26px;font-weight:700;letter-spacing:.04em">' + esc_(d.title.toUpperCase()) + '</div>' +
+        '<table style="margin-left:auto;margin-top:6px;border-collapse:collapse">' +
+          meta(d.paid ? 'Kvittonummer' : 'Ordernummer', '<b>' + esc_(d.no) + '</b>') + meta('Datum', esc_(d.date)) +
+          meta('Betalning', esc_(d.payment) + (d.paid ? ' – betald' : '')) + '</table></td></tr></table>' +
+    (b.name || b.orgnr || b.address ? '<div style="margin-top:20px;padding:10px 12px;background:#F7F4EE;border-radius:4px"><div style="color:#777;font-size:10px;letter-spacing:.12em;text-transform:uppercase">Köpare</div>' +
+      '<div style="margin-top:3px"><b>' + esc_(b.name || '') + '</b>' + (b.orgnr ? '<br>Org.nr ' + esc_(b.orgnr) : '') + (b.address ? '<br>' + esc_(b.address) : '') + '</div></div>' : '') +
+    '<table style="width:100%;border-collapse:collapse;margin-top:22px">' +
+      '<tr style="background:#0F3D6E;color:#fff"><th style="padding:7px 8px;text-align:left">Beskrivning</th><th style="padding:7px 8px;text-align:right">Antal</th>' +
+      '<th style="padding:7px 8px;text-align:right">À-pris</th><th style="padding:7px 8px;text-align:right">Moms</th><th style="padding:7px 8px;text-align:right">Belopp</th></tr>' +
+      (d.items || []).map(line).join('') +
+      (tip ? '<tr><td style="' + cell + '">Dricks</td><td style="' + cell + ';text-align:right">1</td><td style="' + cell + ';text-align:right">' + krInv_(tip) + '</td><td style="' + cell + ';text-align:right">0 %</td><td style="' + cell + ';text-align:right">' + krInv_(tip) + '</td></tr>' : '') +
+    '</table>' +
+    '<table style="width:46%;margin-left:auto;margin-top:12px;border-collapse:collapse">' +
+      sum('Summa exkl. moms', krInv_(net + tip) + ' kr') + sum('Moms ' + vatPct + ' % (underlag ' + krInv_(net) + ' kr)', krInv_(vat) + ' kr') +
+      (tip ? sum('Dricks, momsfri', krInv_(tip) + ' kr') : '') +
+      '<tr><td colspan="2" style="border-top:2px solid #1B2A3A;padding:0"></td></tr>' +
+      sum(d.paid ? 'Totalt betalt (SEK)' : 'Att betala (SEK)', krInv_(d.total) + ' kr', true) +
+      (d.refunded ? sum('Återbetalt', '−' + krInv_(d.refunded) + ' kr') : '') +
+    '</table>' +
+    (d.paid ? '' : '<p style="margin-top:14px;color:#777">Betalningen görs i restaurangen – kvittot från kassan är det giltiga kvittot.</p>') +
+    '<div style="margin-top:34px;padding-top:10px;border-top:1px solid #E6E1D6;color:#666;font-size:10.5px;line-height:1.6">' +
+      '<b>' + esc_(SELLER.COMPANY) + '</b> · Org.nr ' + SELLER.ORGNR + ' · Momsreg.nr ' + sellerVat_() + ' · Godkänd för F-skatt<br>' +
+      esc_(SELLER.ADDRESS) + ' · Tel ' + esc_(APP.PHONE) + ' · ' + esc_(SELLER.EMAIL) + ' · ' + esc_(SELLER.WEB) +
+    '</div></body></html>';
+}
+
+/** Dokumentet som PDF-bilaga, t.ex. "Kvitto-H1234.pdf". */
+function invoicePdf_(d) {
+  return Utilities.newBlob(invoiceDoc_(d), 'text/html', d.no + '.html').getAs('application/pdf').setName(d.title + '-' + d.no + '.pdf');
+}
 
 /** "1 234,50" – svensk formatering med två decimaler när det behövs */
 function krKv_(n) { const v = Math.round(Number(n) * 100) / 100; return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -85,7 +143,7 @@ function receiptHtml_(o) {
   return '<div style="margin-top:20px;border:1px solid #E5D6B8;border-radius:3px;padding:14px 16px;font-size:14px">' +
     '<div style="font:600 11px/1 sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9A7732;margin-bottom:10px">Kvitto</div>' +
     '<table style="width:100%;border-collapse:collapse">' +
-      r('Säljare', esc_(SELLER.COMPANY)) + r('Org.nr', SELLER.ORGNR) + r('Adress', esc_(SELLER.ADDRESS)) +
+      r('Säljare', esc_(SELLER.COMPANY)) + r('Org.nr', SELLER.ORGNR) + r('Momsreg.nr', sellerVat_()) + r('Adress', esc_(SELLER.ADDRESS)) +
       r('Kvittonummer', esc_(o.no)) + r('Datum', now_('yyyy-MM-dd HH:mm')) +
       r('Betalning', o.payment === 'online-swish' ? 'Swish (betald)' : 'Kort online (betald)') +
       r('Varor exkl. moms', krKv_(ex) + ' kr') + r('Moms ' + vatPct + ' %', krKv_(vat) + ' kr') +
@@ -127,9 +185,13 @@ function mailOrderConfirmation_(o) {
       'Betalning: ' + (o.payment === 'online-swish' ? 'Swish' : 'kort online') + ' (betald)',
       'Moms ' + (Number(prop_('STRIPE_VAT_PCT', 6)) || 6) + ' % ingar: ' + krKv_((Number(o.total) - (Number(o.tip) || 0)) * (Number(prop_('STRIPE_VAT_PCT', 6)) || 6) / (100 + (Number(prop_('STRIPE_VAT_PCT', 6)) || 6))) + ' kr'] : [APP.STREET + ', Angelholm'],
     [APP.PHONE]).join('\n');
+  let pdf = null;
+  if (paid) try { pdf = invoicePdf_({ title: 'Kvitto', no: o.no, date: now_('yyyy-MM-dd HH:mm'), paid: true,
+    payment: o.payment === 'online-swish' ? 'Swish online' : 'Kort online', items: o.items, tip: o.tip, total: o.total }); }
+    catch (e) { log_('WARN', 'Kvitto-PDF', e.message); }
   return sendGuestMail_(o.email,
     APP.NAME + ': ' + (paid ? 'kvitto och bekräftelse ' : 'bekräftelse ') + o.no + (isTable ? '' : ' – hämtas ' + o.when),
-    guestMail_({ eyebrow: (isTable ? 'Beställning till bordet' : 'Beställning för hämtning') + (paid ? ' · kvitto' : ''), body: body }), text);
+    guestMail_({ eyebrow: (isTable ? 'Beställning till bordet' : 'Beställning för hämtning') + (paid ? ' · kvitto' : ''), body: body }), text, pdf ? [pdf] : null);
 }
 
 /** En beställning ur arket – eller ur arkivet (Städning flyttar order äldre än 30 dagar). */
@@ -150,6 +212,7 @@ const krNum_ = v => Number(String(v == null ? '' : v).replace(/[^\d,.-]/g, '').r
  * buyer = valfri köpare/företag som skrivs på kvittot.
  */
 function mailReceiptCopy_(no, to, buyer) {
+  buyer = typeof buyer === 'object' && buyer ? buyer : { name: String(buyer || '') };
   if (!/^H\d+$/.test(no)) throw new ApiError(400, 'Ogiltigt ordernummer.');
   if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(to)) throw new ApiError(400, 'Ange en giltig e-postadress.');
   const r = orderByNo_(no);
@@ -169,7 +232,8 @@ function mailReceiptCopy_(no, to, buyer) {
     '<p style="margin:0 0 16px;color:#4C5B6B">' + (paid ? 'Tack för ditt köp hos ' + esc_(APP.NAME) + '!' : 'Specifikation av din beställning hos ' + esc_(APP.NAME) + '.') + '</p>' +
     '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
       tr('Säljare', esc_(SELLER.COMPANY)) + tr('Org.nr', SELLER.ORGNR) + tr('Adress', esc_(SELLER.ADDRESS)) +
-      (buyer ? tr('Köpare', esc_(buyer)) : '') +
+      tr('Momsreg.nr', sellerVat_()) +
+      (buyer.name ? tr('Köpare', esc_(buyer.name) + (buyer.orgnr ? ', org.nr ' + esc_(buyer.orgnr) : '')) : '') +
       tr(paid ? 'Kvittonummer' : 'Ordernummer', esc_(no)) + tr('Datum', esc_(date)) + tr('Betalning', esc_(payment) + (paid ? ' (betald)' : '')) +
     '</table>' +
     '<table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:14px">' + lines +
@@ -182,14 +246,17 @@ function mailReceiptCopy_(no, to, buyer) {
       (refunded ? tr('Återbetalt', '−' + krKv_(refunded) + ' kr') : '') +
     '</table>' +
     (paid ? '' : '<p style="margin:16px 0 0;color:#7A8794;font-size:13px">Betalningen görs i restaurangen – kvittot från kassan är det giltiga kvittot.</p>') +
+    '<p style="margin:16px 0 0;color:#4C5B6B;font-size:13px">' + (paid ? 'Kvittot' : 'Orderspecifikationen') + ' finns som PDF i bilagan.</p>' +
     '<p style="margin:16px 0 0;color:#7A8794;font-size:13px">Frågor? Ring oss på ' + esc_(APP.PHONE) + '.</p>';
-  const text = [APP.NAME + ' – ' + title + ' ' + no, SELLER.COMPANY + ', org.nr ' + SELLER.ORGNR, SELLER.ADDRESS, buyer ? 'Köpare: ' + buyer : '',
+  const text = [APP.NAME + ' – ' + title + ' ' + no, SELLER.COMPANY + ', org.nr ' + SELLER.ORGNR + ', momsreg.nr ' + sellerVat_(), SELLER.ADDRESS, buyer.name ? 'Köpare: ' + buyer.name + (buyer.orgnr ? ', org.nr ' + buyer.orgnr : '') : '',
     'Datum: ' + date, 'Betalning: ' + payment + (paid ? ' (betald)' : '')].concat(
     items.map(i => i.qty + ' x ' + i.name + '  ' + krKv_(Number(i.qty) * Number(i.price)) + ' kr'),
     [tip ? 'Dricks: ' + krKv_(tip) + ' kr' : '', 'Totalt: ' + krKv_(total) + ' kr', 'Varav moms ' + vatPct + ' %: ' + krKv_(vat) + ' kr',
      refunded ? 'Aterbetalt: ' + krKv_(refunded) + ' kr' : '', APP.PHONE]).filter(Boolean).join('\n');
   const html = guestMail_({ eyebrow: title, body: body });
-  try { MailApp.sendEmail({ to: to, subject: APP.NAME + ': ' + title.toLowerCase() + ' ' + no + ' (' + date.slice(0, 10) + ')', htmlBody: html, body: text, name: APP.NAME, replyTo: prop_('NOTIFY_EMAIL') || undefined }); }
+  const pdf = invoicePdf_({ title: title, no: no, date: date, payment: payment, paid: paid, items: items, tip: tip, total: total, refunded: refunded, buyer: buyer });
+  try { MailApp.sendEmail({ to: to, subject: APP.NAME + ': ' + title.toLowerCase() + ' ' + no + ' (' + date.slice(0, 10) + ')', htmlBody: html, body: text, name: APP.NAME,
+    replyTo: prop_('NOTIFY_EMAIL') || undefined, attachments: [pdf] }); }
   catch (e) { throw new ApiError(502, 'Mejlet kunde inte skickas: ' + e.message); }
   log_('INFO', 'Kvitto', title + ' ' + no + ' skickat till ' + to);
   return { ok: true, no: no, to: to, title: title, total: total };

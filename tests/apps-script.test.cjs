@@ -99,11 +99,15 @@ test("status Klar skickar mejl (och sms om påslaget) till gästen en gång", ()
   assert.ok(E.call("adminOrders", { date: today }).orders.find(o => o.no === order.no).smsReady, "köksvyn visar inte att gästen meddelats");
 });
 test("kvitto i efterhand: köksvyn mejlar kvitto/orderspecifikation till valfri adress", () => {
-  let r = E.call("adminReceipt", { no: order.no, email: "ekonomi@foretag.se", buyer: "Företag AB" });
+  let r = E.call("adminReceipt", { no: order.no, email: "ekonomi@foretag.se", buyer: "Företag AB", buyerOrgnr: "556677-8899", buyerAddress: "Gatan 1, Malmö" });
   assert.equal(r.ok, true, JSON.stringify(r));
   let m = E.log.mails.at(-1);
   assert.equal(m.to, "ekonomi@foretag.se"); assert.match(m.htmlBody, new RegExp(order.no));
-  assert.match(m.htmlBody, /559471-3587/); assert.match(m.htmlBody, /Företag AB/); assert.match(m.htmlBody, /Moms 6 %/);
+  assert.match(m.htmlBody, /559471-3587/); assert.match(m.htmlBody, /SE559471358701/); assert.match(m.htmlBody, /Företag AB, org.nr 556677-8899/); assert.match(m.htmlBody, /Moms 6 %/);
+  assert.equal(m.attachments.length, 1, "PDF saknas"); assert.equal(m.attachments[0].type, "application/pdf");
+  assert.match(m.attachments[0].name, new RegExp("-" + order.no + "\\.pdf$"));
+  const doc = m.attachments[0].data;
+  assert.match(doc, /Momsreg.nr SE559471358701/); assert.match(doc, /Godkänd för F-skatt/); assert.match(doc, /Gatan 1, Malmö/); assert.match(doc, /Moms 6 %/);
   assert.equal(r.title, order.paid ? "Kvitto" : "Orderspecifikation");
   E.call("adminPaid", { no: order.no, paid: true });
   r = E.call("adminReceipt", { no: order.no, email: "ekonomi@foretag.se" });
@@ -442,6 +446,8 @@ test("betald beställning för en senare dag: tacksidan, mejlet och arket säger
   assert.ok(E.log.mails.some(m => m.to === "sen@exempel.se" && m.htmlBody.includes("imorgon kl 12:30")), "mejlet visar fel dag");
   const kv = E.log.mails.filter(m => m.to === "sen@exempel.se").at(-1);
   assert.match(kv.subject, /kvitto och bekräftelse/);
+  assert.ok(kv.attachments && kv.attachments[0].type === "application/pdf", "onlinekvittot har ingen PDF");
+  assert.match(kv.htmlBody, /SE559471358701/);
   ["Kvitto", "Hanami Family Sushi AB", "559471-3587", "Moms 6 %", "Totalt betalt", "Kort online (betald)"].forEach(t => assert.ok(kv.htmlBody.includes(t), "kvittot saknar " + t));
   assert.ok(!/Kortkvittot skickas separat|Stripe/.test(kv.htmlBody), "hänvisar till separat kvitto");
   const vat = Math.round(p.total * 6 / 106 * 100) / 100;

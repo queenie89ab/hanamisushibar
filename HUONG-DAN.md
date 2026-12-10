@@ -692,6 +692,8 @@ Cài đặt: đưa `Report.js` (mới) và `Api.js` lên Apps Script → Triển
 - `/kok` → chọn ngày của đơn, bộ lọc **Alla** → trên thẻ đơn bấm **🧾 Mejla kvitto** → nhập e-mail (sẵn e-mail khách) → tên người mua/công ty (tuỳ chọn).
 - Đơn đã trả (online hoặc đã bấm **Markera betald**) → mail **Kvitto**: tên công ty, org.nr, địa chỉ, số đơn, ngày, món, moms 6 %, dricks, tổng. Chưa đánh dấu trả → **Orderspecifikation** (ghi chú kvitto máy tính tiền là bản chính thức).
 - Tìm cả trong file lưu trữ (đơn quá 30 ngày). Code: `mailReceiptCopy_` (Notify.js), action `adminReceipt`, `POST /api/admin {kind:"receipt"}`.
+- **PDF chuyên nghiệp (2026-12-10):** e-mail kèm file **Kvitto-H….pdf** (A4): tên quán + Hanami Family Sushi AB, org.nr, **momsreg.nr SE559471358701**, "Godkänd för F-skatt", người mua (tên/công ty, org.nr, địa chỉ – nhập trong hộp thoại), từng món với moms %, tổng exkl. moms, moms 6 %, tổng. Đủ yêu cầu förenklad faktura; có thông tin người mua thì là faktura đầy đủ. Kvitto online tự động lúc thanh toán cũng kèm PDF này.
+- Momsreg.nr tính từ org.nr (SE + org.nr + 01). Nếu số trên giấy đăng ký thuế khác: Apps Script → Thuộc tính tập lệnh `VAT_NR`.
 
 ### Mở cửa thêm một ngày lẻ (ví dụ Chủ nhật) — thêm 2026-11-29
 

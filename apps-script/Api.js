@@ -42,7 +42,8 @@ const ACTIONS = {
   adminLead:     p => withLock_(() => setLead_(p.minutes)),
   applyMenuPatches: p => withLock_(() => applyMenuPatches_(p.patches)),
   adminPaid:     p => withLock_(() => setPaid_(p.no, !!p.paid)),
-  adminReceipt:  p => mailReceiptCopy_(String(p.no || ''), String(p.email || '').trim(), String(p.buyer || '').trim()),
+  adminReceipt:  p => mailReceiptCopy_(String(p.no || ''), String(p.email || '').trim(), { name: String(p.buyer || '').trim().slice(0, 120),
+                   orgnr: String(p.buyerOrgnr || '').trim().slice(0, 20), address: String(p.buyerAddress || '').trim().slice(0, 200) }),
   adminSettings: () => ({ leadMinutes: lead_(), ordering: ordering_() }),
   adminOrdering: p => withLock_(() => setOrdering_(!!p.open, p.message)),
   // onlinebetalning via Stripe (Pay.js) – anropas bara av Vercel
