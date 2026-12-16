@@ -9,6 +9,10 @@ process.env.SWISH_KEY = "-----BEGIN PRIVATE KEY-----\\ny\\n-----END PRIVATE KEY-
 process.env.SWISH_PAYEE = "1237066756";
 
 const sw = await import("../lib/swish.js");
+// Swish Handel kan vara avstängd i settings (swishApi: false) – testerna kör flödet påslaget, och kollar avstängt sist.
+const settings = (await import("../data/settings.js")).default;
+const swishApiSetting = settings.swishApi;
+settings.swishApi = true;
 let n = 0; const ok = name => { n++; console.log("  ✓", name); };
 console.log("Swish Handel");
 
@@ -140,5 +144,14 @@ const rid = [...swish.refunds.keys()][0];
 const rcb = await call({ url: "/api/swish", method: "POST", query: { route: "swish" }, body: { id: rid, originalPaymentReference: "PR123", status: "PAID" } });
 assert.equal(rcb.status, 200); assert.equal(rcb.json.refunded, "H9100");
 ok("callback för återbetalning antecknar ordernr och totalbelopp från referensen");
+
+// avstängd i settings (swishApi: false) → servern vägrar starta Swish även om certifikaten finns
+settings.swishApi = false;
+const off = await call({ url: "/api/pay", method: "POST", query: { route: "pay" }, body: { ...orderBody, payment: "swishapi" } });
+assert.equal(off.status, 400); assert.match(off.json.error, /Swish är inte aktiverat/);
+const av = await call({ url: "/api/availability", method: "GET", query: { route: "availability" } }).catch(() => null);
+if (av && av.json && "swishApi" in av.json) assert.equal(av.json.swishApi, false);
+settings.swishApi = swishApiSetting;
+ok("Swish avstängt: servern vägrar och kassan visar inte Swish");
 
 console.log(`\n${n} tester OK`);

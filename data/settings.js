@@ -17,7 +17,8 @@ export default {
   paySwish: false,
   // Swish Handel med API (nummer SWISH_PAYEE på Vercel): gästen betalar i Swish-appen, ordern skickas till köket först
   // när Swish bekräftat. Visas bara när SWISH_CERT/SWISH_KEY/SWISH_PAYEE finns på Vercel. Ingen plattformsavgift.
-  swishApi: true,
+  // Avstängd 2026-12-16 på begäran – gästerna betalar med kort online. true = Swish visas igen.
+  swishApi: false,
   // Rapporten (köksvyn, CSV, e-post) räknar från och med den här dagen – allt före var test.
   reportFrom: "2026-10-13",
   instagram: "hanamisushi99999",
