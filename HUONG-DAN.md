@@ -819,3 +819,6 @@ Hệ thống gửi SMS cho khách qua một điện thoại Android của quán,
 - Nếu vẫn còn `ELKS_USER`/`ELKS_PASSWORD` thì 46elks thành **dự phòng**: khi điện thoại tắt hoặc mất mạng, SMS vẫn được gửi qua 46elks (mất phí).
 - Gửi lỗi thì tab **Logg** trong Sheet ghi "Sms via telefonen misslyckades".
 - Nên kiểm tra điều khoản nhà mạng: có gói "fria sms" không cho phép gửi tin tự động hoặc gửi số lượng lớn.
+
+## Nghỉ phép (semester)
+Trong `data/settings.js` có dòng `semester: { from, to, text }`. Trong những ngày đó: không đặt bàn được, không đặt món online được, trang hiện dòng đỏ thông báo nghỉ (từ 3 tuần trước). Lần nghỉ sau chỉ cần đổi ngày và câu chữ.

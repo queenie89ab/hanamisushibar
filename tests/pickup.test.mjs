@@ -4,6 +4,7 @@ const settings = (await import("../data/settings.js")).default;
 const { pickupSlot } = await import("../lib/pickup.js");
 settings.hours = { 0: null, 1: [11, 20], 2: [11, 20], 3: [11, 20], 4: [11, 20], 5: [11, 20], 6: [12, 20] };
 settings.closedDates = ["2026-12-24"];
+settings.semester = null;
 const at = (date, hm) => ({ date, minutes: Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3)) });
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const S = (now, lead = 30) => { const s = pickupSlot(now, lead); return `${s.date} ${hm(s.minutes)}${s.later ? " senare" : ""}`; };

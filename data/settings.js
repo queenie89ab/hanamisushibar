@@ -1,5 +1,5 @@
 // Öppettider och regler. Används av både webbplatsen (vid bygget) och servern.
-export default {
+const settings = {
   name: "Hanami Sushi Bar",
   company: "Hanami Family Sushi AB",   // juridiskt företag – visas i köpvillkor och sidfot
   orgnr: "559471-3587",
@@ -25,7 +25,11 @@ export default {
   timezone: "Europe/Stockholm",
   // veckodag (0 = söndag) -> [öppnar, stänger] i hela timmar, null = stängt
   hours: { 0: null, 1: [11, 20], 2: [11, 20], 3: [11, 20], 4: [11, 20], 5: [11, 20], 6: [12, 20] },
-  // enstaka stängda dagar, t.ex. helgdagar: ["2026-12-24", "2026-12-25"]
+  // Semester: stängt from–to (båda dagarna med). Under semestern går det inte att beställa online, bokningar
+  // de dagarna nekas med texten nedan, skrivaren vilar, och en rad om semestern visas överst på sidorna
+  // (från 3 veckor före). Ta bort eller ändra datumen när nästa semester är bestämd.
+  semester: { from: "2026-12-29", to: "2027-01-16", text: "Vi har semesterstängt 29 december – 16 januari. Välkommen åter måndag 18 januari!" },
+  // enstaka stängda dagar, t.ex. helgdagar: ["2026-12-24", "2026-12-25"] (semesterdagarna läggs till automatiskt nedan)
   closedDates: [],
   // enstaka EXTRA öppna dagar (t.ex. en söndag) -> [öppnar, stänger]. Går före hours och closedDates.
   openDates: { "2026-11-29": [11, 20] },
@@ -44,3 +48,20 @@ export default {
   // Kan tillfälligt styras med miljövariabeln RECEIPT_WIDTH på Vercel utan kodändring.
   receiptWidth: Number(process.env.RECEIPT_WIDTH) || 32
 };
+
+// Semesterdagarna räknas som stängda dagar överallt (bokning, upphämtningstider, skrivaren, köksvyn).
+if (settings.semester && settings.semester.from && settings.semester.to) {
+  const d = new Date(settings.semester.from + "T12:00:00Z"), end = new Date(settings.semester.to + "T12:00:00Z");
+  for (; d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    if (!settings.closedDates.includes(iso)) settings.closedDates.push(iso);
+  }
+}
+
+/** true om datumet (YYYY-MM-DD) ligger i semestern. */
+export function inSemester(date) {
+  const s = settings.semester;
+  return !!(s && s.from && s.to && date >= s.from && date <= s.to);
+}
+
+export default settings;

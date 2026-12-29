@@ -76,6 +76,7 @@ globalThis.fetch = async (url, init) => {
   throw new Error("oväntad fetch " + u);
 };
 
+{ const s = (await import("../data/settings.js")).default; s.semester = null; s.closedDates = []; } // oberoende av årets semester
 const { default: handler } = await import("../api/index.js");
 const { default: webhook } = await import("../api/stripe-webhook.js");
 function fakeRes() { const r = { statusCode: 200, headers: {}, body: "" }; r.status = c => { r.statusCode = c; return r; }; r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; return r; }; r.end = b => { r.body = b == null ? "" : String(b); return r; }; return r; }

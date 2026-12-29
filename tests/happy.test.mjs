@@ -1,6 +1,7 @@
 // Happy hour för hämtning: beställ när som helst, hämta 16–17 (lib/happy.js + buildOrder i lib/routes/submit.js).
 import assert from "node:assert/strict";
 import settings from "../data/settings.js";
+settings.semester = null; settings.closedDates = []; // testerna ska inte bero på årets semester
 const { happySlots, pickHappySlot } = await import("../lib/happy.js");
 const { buildOrder } = await import("../lib/routes/submit.js");
 

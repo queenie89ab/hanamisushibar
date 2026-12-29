@@ -152,7 +152,18 @@ function initPick({ onOrder, onBook } = {}) {
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });   // klick utanför
 }
 
+/** Semesterrad överst på sidan – visas från 3 veckor före till sista semesterdagen. */
+function initSemester() {
+  const s = SETTINGS.semester; if (!s || !s.from || !s.to || !s.text) return;
+  const today = new Date(), d = isoDate(today), start = new Date(s.from + "T12:00:00"); start.setDate(start.getDate() - 21);
+  if (d > s.to || today < start) return;
+  const bar = document.createElement("div");
+  bar.className = "semesterbar"; bar.setAttribute("role", "status"); bar.textContent = s.text;
+  bar.style.cssText = "background:#b3261e;color:#fff;text-align:center;padding:.6rem 1rem;font-weight:600;font-size:.95rem;line-height:1.35;position:relative;z-index:60";
+  document.body.prepend(bar);
+}
+
 function initCommon() {
-  initHeader(); initReveal(); initShoot(); renderStatus();
+  initSemester(); initHeader(); initReveal(); initShoot(); renderStatus();
   setInterval(renderStatus, 60000);
 }
